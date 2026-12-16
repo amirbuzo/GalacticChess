@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#12141b">
+  <title>Galactic Chess · BattleChess</title>
+  <link rel="icon" href="assets/orbit.png" type="image/png">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="rules.js"></script>
+  <script defer src="opponent.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="wordmark">
+        <img src="assets/orbit.png" width="38" height="38" alt="">
+        <span>BattleChess</span>
+      </div>
+      <div class="toolbar">
+        <button class="action quiet" id="show-rules" type="button">
+          <span class="icon book" aria-hidden="true"></span><span>Rules</span>
+        </button>
+        <button class="action secondary" id="undo" type="button" disabled>
+          <span class="icon undo" aria-hidden="true"></span><span>Undo</span>
+        </button>
+        <button class="action primary" id="new-game" type="button">
+          <span class="icon plus" aria-hidden="true"></span><span>New game</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <div class="intro">
+      <h1>Galactic <span>Chess</span></h1>
+      <p>9×9 tactical board game</p>
+      <noscript><p class="script-message">Enable JavaScript in your browser to play Galactic Chess.</p></noscript>
+    </div>
+
+    <section class="battlefield" aria-label="Battlefield">
+      <div class="board-shell">
+        <div class="fleet-bar black" id="black-bar">
+          <span class="fleet-name"><img src="assets/black-g.png" alt=""> Eclipse</span>
+          <span class="fleet-role" id="black-role">Red · Computer</span>
+        </div>
+        <div class="board-layout">
+          <div class="ranks coordinates" id="ranks" aria-hidden="true"></div>
+          <div class="board" id="board" role="grid" aria-label="Galactic Chess board" aria-describedby="board-help"></div>
+          <div class="files coordinates" id="files" aria-hidden="true"></div>
+        </div>
+        <div class="fleet-bar white" id="white-bar">
+          <span class="fleet-name"><img src="assets/white-g.png" alt=""> Aurora</span>
+          <span class="fleet-role" id="white-role">Black · You</span>
+        </div>
+      </div>
+      <div class="legend" aria-label="Board highlights">
+        <span><i class="legend-selected"></i> Selected</span>
+        <span><i class="legend-move"></i> Legal move</span>
+        <span><i class="legend-capture"></i> Capture</span>
+        <span><i class="legend-check"></i> Check</span>
+      </div>
+      <p class="sr-only" id="board-help">Use the arrow keys to move between squares. Press Enter or Space to select a unit or move it. Press Escape to clear the selection.</p>
+    </section>
+
+    <aside class="sidebar" aria-label="Match details">
+      <section class="panel turn-panel white" id="turn-panel" aria-label="Match status">
+        <div class="turn-meta">
+          <span id="round">Turn 01</span>
+          <span class="match-mode" id="match-mode">Vs computer</span>
+        </div>
+        <div class="turn-content" role="status" aria-atomic="true">
+          <img class="turn-piece" id="turn-piece" src="assets/white-g.png" alt="">
+          <div>
+            <h2 id="turn-title">Aurora to move</h2>
+            <p id="turn-detail">Select a unit to see its legal moves.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel captures" aria-labelledby="captures-title">
+        <h2 id="captures-title">Captures</h2>
+        <div class="capture-side white">
+          <div class="capture-heading"><span><i class="team-dot"></i> By Aurora</span><span class="capture-count" id="white-count">0</span></div>
+          <div class="capture-units" id="white-captures"></div>
+        </div>
+        <div class="capture-side black">
+          <div class="capture-heading"><span><i class="team-dot"></i> By Eclipse</span><span class="capture-count" id="black-count">0</span></div>
+          <div class="capture-units" id="black-captures"></div>
+        </div>
+      </section>
+
+      <section class="panel history" aria-labelledby="history-title">
+        <div class="history-heading">
+          <h2 id="history-title">Move history</h2>
+          <span class="history-count" id="history-count">0 moves</span>
+        </div>
+        <div class="history-empty" id="history-empty">
+          <span class="icon history-icon" aria-hidden="true"></span>
+          <p>No moves yet</p>
+        </div>
+        <div class="history-scroll" id="history-scroll" hidden>
+          <table aria-label="Move history">
+            <thead><tr><th scope="col">#</th><th scope="col">Aurora</th><th scope="col">Eclipse</th></tr></thead>
+            <tbody id="history-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <dialog class="dialog" id="rules-dialog" aria-labelledby="rules-title">
+    <div class="dialog-heading">
+      <h2 id="rules-title">How to play</h2>
+      <button class="action icon-button" type="button" data-close aria-label="Close rules"><span class="icon close" aria-hidden="true"></span></button>
+    </div>
+    <p>Checkmate the opposing General to win. Aurora (Black) plays first against Eclipse (Red). Select a unit, then choose a highlighted square.</p>
+    <ul class="rules-units" id="unit-guide"></ul>
+    <p>A draw occurs on stalemate, threefold repetition, insufficient material, or after 50 moves per side without a capture or Soldier move.</p>
+  </dialog>
+
+  <dialog class="dialog new-dialog" id="new-dialog" aria-labelledby="new-title">
+    <div class="dialog-heading">
+      <h2 id="new-title">New game</h2>
+      <button class="action icon-button" type="button" data-close aria-label="Close new game"><span class="icon close" aria-hidden="true"></span></button>
+    </div>
+    <form id="new-form">
+      <fieldset class="mode-options">
+        <legend class="sr-only">Choose a match mode</legend>
+        <label class="mode-option">
+          <input type="radio" name="mode" value="computer" checked>
+          <span><b>Vs computer</b><small>Play Aurora against Eclipse.</small></span>
+        </label>
+        <label class="mode-option">
+          <input type="radio" name="mode" value="local">
+          <span><b>Two players</b><small>Take turns on this device.</small></span>
+        </label>
+      </fieldset>
+      <p class="reset-note" id="reset-note" hidden>Starting a new game clears the current board and move history.</p>
+      <div class="dialog-actions">
+        <button class="action secondary" type="button" data-close>Cancel</button>
+        <button class="action primary" type="submit">Start game</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="dialog promotion-dialog" id="promotion-dialog" aria-labelledby="promotion-title">
+    <div class="dialog-heading">
+      <h2 id="promotion-title">Promote Soldier</h2>
+      <button class="action icon-button" type="button" data-close aria-label="Cancel promotion"><span class="icon close" aria-hidden="true"></span></button>
+    </div>
+    <p>Choose a unit to deploy on <strong id="promotion-square"></strong>.</p>
+    <div class="promotion-choices" id="promotion-choices"></div>
+  </dialog>
+</body>
+</html>
